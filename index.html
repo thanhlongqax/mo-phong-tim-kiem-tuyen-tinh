@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng Trò chơi: Kho báu bí mật</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+        }
+        .box-shadow-custom {
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between p-4 md:p-8">
+
+    <header class="text-center max-w-2xl mx-auto mt-4">
+        <span class="px-3 py-1 text-xs font-semibold tracking-wider text-indigo-400 bg-indigo-500/10 rounded-full uppercase border border-indigo-500/20">
+            Trò chơi mở đầu
+        </span>
+        <h1 class="text-3xl md:text-4xl font-extrabold mt-3 bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+            Kho Báu Bí Mật
+        </h1>
+        <p class="text-slate-400 mt-2 text-sm md:text-base">
+            Mô phỏng trực quan cách máy tính thực hiện thuật toán **Tìm kiếm tuyến tính**.
+        </p>
+    </header>
+
+    <main class="max-w-4xl w-full mx-auto my-8 bg-slate-900/60 backdrop-blur-md rounded-2xl p-6 md:p-8 border border-slate-800 box-shadow-custom">
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8 text-xs md:text-sm text-slate-400 bg-slate-950/40 p-4 rounded-xl border border-slate-800/60">
+            <div>
+                <span class="font-bold text-indigo-400">📋 Luật chơi:</span>
+                <ul class="list-disc list-inside mt-1 space-y-1">
+                    <li>Mở từng ô theo thứ tự từ trái sang phải.</li>
+                    <li>Không được nhảy cóc ô.</li>
+                </ul>
+            </div>
+            <div>
+                <span class="font-bold text-pink-400">🎯 Mục tiêu:</span>
+                <p class="mt-1">Tìm ra kho báu bí mật ẩn giấu sau số <span class="text-amber-400 font-bold">18</span>.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-4 my-10" id="boxes-container">
+            </div>
+
+        <div class="flex flex-col items-center justify-center min-h-[100px] bg-slate-950/60 rounded-xl p-4 border border-indigo-500/20 relative overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-r from-indigo-500/5 to-purple-500/5 pointer-events-none"></div>
+            <p class="text-xs uppercase tracking-widest text-slate-500 font-semibold mb-1">Học sinh sẽ nói:</p>
+            <div id="speech-bubble" class="text-2xl md:text-3xl font-black text-slate-400 transition-all duration-300">
+                ... Chờ bắt đầu ...
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-4 mt-8">
+            <button id="btn-next" onclick="openNextBox()" class="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-xl transition-all duration-200 transform hover:scale-105 active:scale-95 shadow-lg shadow-indigo-500/20 flex items-center gap-2">
+                <span>Mở ô tiếp theo</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+            </button>
+            
+            <button onclick="resetGame()" class="px-6 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium rounded-xl transition-all duration-200 active:scale-95 border border-slate-700 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121 12m-7 5h5v-5" /></svg>
+                <span>Chơi lại</span>
+            </button>
+        </div>
+
+    </main>
+
+    <section class="max-w-2xl mx-auto text-center bg-slate-900/40 border border-slate-800/80 rounded-xl p-4 text-xs md:text-sm text-slate-400">
+        <span class="text-indigo-400 font-bold">💡 Bản chất máy tính:</span> Máy tính không thể nhìn thấy toàn bộ mảng cùng lúc như con người. Nó buộc phải lật từng "ô nhớ" từ đầu đến cuối mảng để so sánh giá trị cho đến khi tìm thấy kết quả.
+    </section>
+
+    <script>
+        const data = [7, 2, 10, 4, 18, 1];
+        const target = 18;
+        let currentIndex = -1;
+        let isGameOver = false;
+
+        const container = document.getElementById('boxes-container');
+        const speechBubble = document.getElementById('speech-bubble');
+        const btnNext = document.getElementById('btn-next');
+
+        // Khởi tạo giao diện các ô số
+        function initBoxes() {
+            container.innerHTML = '';
+            data.forEach((num, index) => {
+                const box = document.createElement('div');
+                box.id = `box-${index}`;
+                box.className = `
+                    h-24 md:h-32 rounded-xl flex flex-col items-center justify-center 
+                    font-bold text-2xl md:text-3xl transition-all duration-300 border-2
+                    bg-slate-800/40 border-slate-700 text-slate-500 shadow-inner select-none cursor-not-allowed
+                `;
+                
+                // Nội dung ban đầu: Đóng kín
+                box.innerHTML = `
+                    <span class="text-xs text-slate-600 font-mono mb-1">[Vị trí ${index}]</span>
+                    <span class="text-xl md:text-2xl">📦</span>
+                `;
+                container.appendChild(box);
+            });
+        }
+
+        // Hàm mở ô tiếp theo (Từng bước tìm kiếm tuyến tính)
+        function openNextBox() {
+            if (isGameOver) return;
+
+            currentIndex++;
+            
+            // Cập nhật trạng thái ô hiện tại đang xét
+            const currentBox = document.getElementById(`box-${currentIndex}`);
+            const value = data[currentIndex];
+
+            if (value === target) {
+                // ĐÃ TÌM THẤY KHO BÁU
+                currentBox.className = `
+                    h-24 md:h-32 rounded-xl flex flex-col items-center justify-center 
+                    font-extrabold text-3xl md:text-4xl transition-all duration-500 border-2
+                    bg-gradient-to-br from-amber-500 to-yellow-400 border-yellow-300 text-slate-950
+                    scale-105 shadow-xl shadow-yellow-500/20 animate-bounce
+                `;
+                currentBox.innerHTML = `
+                    <span class="text-[10px] text-amber-900 uppercase tracking-wider font-extrabold mb-1">Kho báu!</span>
+                    <span>👑 ${value}</span>
+                `;
+
+                speechBubble.innerText = "🎉 ĐÃ TÌM THẤY!";
+                speechBubble.className = "text-3xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-amber-500 animate-pulse";
+                
+                isGameOver = true;
+                btnNext.disabled = true;
+                btnNext.className = "px-6 py-3 bg-slate-800 text-slate-600 font-bold rounded-xl cursor-not-allowed flex items-center gap-2 opacity-50";
+            } else {
+                // KHÔNG PHẢI KHO BÁU
+                currentBox.className = `
+                    h-24 md:h-32 rounded-xl flex flex-col items-center justify-center 
+                    font-bold text-2xl md:text-3xl transition-all duration-300 border-2
+                    bg-rose-950/40 border-rose-800/80 text-rose-400/60 line-through
+                `;
+                currentBox.innerHTML = `
+                    <span class="text-[10px] text-rose-900/60 font-mono mb-1">[Vị trí ${currentIndex}]</span>
+                    <span>❌ ${value}</span>
+                `;
+
+                speechBubble.innerText = "❌ KHÔNG PHẢI";
+                speechBubble.className = "text-2xl md:text-3xl font-extrabold text-rose-500 animate-shake";
+
+                // Highlight nhẹ ô kế tiếp (gợi ý tuyến tính tiếp theo)
+                if (currentIndex + 1 < data.length) {
+                    const nextBox = document.getElementById(`box-${currentIndex + 1}`);
+                    nextBox.classList.remove('border-slate-700');
+                    nextBox.classList.add('border-indigo-500/60', 'bg-slate-800/80', 'animate-pulse');
+                }
+            }
+        }
+
+        // Khởi động lại trò chơi
+        function resetGame() {
+            currentIndex = -1;
+            isGameOver = false;
+            speechBubble.innerText = "... Chờ bắt đầu ...";
+            speechBubble.className = "text-2xl md:text-3xl font-black text-slate-500";
+            
+            btnNext.disabled = false;
+            btnNext.className = "px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-xl transition-all duration-200 transform hover:scale-105 active:scale-95 shadow-lg shadow-indigo-500/20 flex items-center gap-2";
+            
+            initBoxes();
+            
+            // Tự động kích hoạt trạng thái sẵn sàng cho ô đầu tiên
+            const firstBox = document.getElementById('box-0');
+            firstBox.classList.remove('border-slate-700');
+            firstBox.classList.add('border-indigo-500/60', 'bg-slate-800/80');
+        }
+
+        // Chạy khởi tạo khi tải trang
+        initBoxes();
+        const firstBox = document.getElementById('box-0');
+        firstBox.classList.remove('border-slate-700');
+        firstBox.classList.add('border-indigo-500/60', 'bg-slate-800/80');
+    </script>
+</body>
+</html>
